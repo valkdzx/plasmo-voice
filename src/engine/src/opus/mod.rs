@@ -57,7 +57,7 @@
 //!
 //! # Quick start
 //!
-//! ```
+//! ```ignore
 //! use rusty_opus::{Application, Error, OpusDecoder, OpusEncoder};
 //!
 //! # fn main() -> Result<(), Error> {

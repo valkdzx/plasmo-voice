@@ -748,6 +748,10 @@ pub(crate) fn click(host: &dyn ClientHost, size: [f32; 2], cursor: [f32; 2], but
                     s.tab = t;
                     s.scroll = 0.0;
                 });
+                if t == Tab::Devices {
+                    // Devices plugged in while the screen was open show up.
+                    voice::queue(Action::Devices);
+                }
                 return true;
             }
             x += tw + 4.0;

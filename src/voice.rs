@@ -676,7 +676,7 @@ pub(crate) fn tick(host: &mut dyn ClientHost) {
                 let entity = *players.get(uuid)?;
                 let current = position(host_ref, entity)?;
                 let previous = previous.get(&entity).copied().unwrap_or(current);
-                Some(Head { entity, icon: *icon, previous, current })
+                Some(Head { entity, icon, previous, current })
             })
             .collect();
         let mut shared = shared();
@@ -846,7 +846,7 @@ pub(crate) fn hud(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
     let rows: Vec<&String> = status.speaking.iter().take(8).map(|(name, _)| name).collect();
     let bw = rows.iter().map(|n| draw.text_width(n)).fold(0.0, f32::max) + 16.0;
     let bh = rows.len() as f32 * 12.0;
-    let x = if o.corner % 2 == 0 { 2.0 } else { w - bw - 2.0 };
+    let x = if o.corner.is_multiple_of(2) { 2.0 } else { w - bw - 2.0 };
     let y = if o.corner < 2 { 2.0 } else { h - bh - 2.0 };
     for (i, name) in rows.iter().enumerate() {
         let ry = y + i as f32 * 12.0;
