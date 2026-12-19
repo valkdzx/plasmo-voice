@@ -1,0 +1,38 @@
+Proximity Voice
+Copyright (C) 2026 valkdz
+Source: https://github.com/valkdzx/plasmo-voice
+
+This mod is an unofficial port of the client of Plasmo Voice to Horizon. It is not made,
+endorsed or supported by the Plasmo Voice authors; report its bugs here, not to them.
+
+Licensed under the GNU Lesser General Public License, version 3 only (LICENSE), which
+supplements the GNU General Public License, version 3 (COPYING). Parts are under other
+licences, listed below.
+
+-------------------------------------------------------------------------------
+Plasmo Voice
+  https://github.com/plasmoapp/plasmo-voice
+  Copyright (C) plasmoapp (Apehum and contributors)
+  Licence: LGPL-3.0-only
+
+  Taken from it: the client's design and behaviour, followed from its source
+  (the Plasmo Voice 2.x protocol, the activation, source line and distance logic,
+  the settings screen's layout), and its icons (src/engine/src/icons.rs, generated
+  from Plasmo Voice's PNGs by tools/icons.py). Port base: Plasmo Voice 2.x.
+
+-------------------------------------------------------------------------------
+rusty-opus 1.0.2 (src/engine/src/opus/)
+  https://crates.io/crates/rusty-opus
+  Copyright 2026 restsend.com
+  Copyright 2001-2023 Xiph.Org, Skype Limited, Octasic, Jean-Marc Valin,
+  Timothy B. Terriberry, CSIRO, Gregory Maxwell, Mark Borgerding,
+  Erik de Castro Lopo, Mozilla, Amazon
+  Licence: BSD-3-Clause; the full notice is at the top of src/engine/src/opus/mod.rs.
+  Vendored with only its module paths changed and its research/profiling builds removed.
+
+-------------------------------------------------------------------------------
+Horizon (src/engine/src/rsa.rs)
+  https://github.com/horizon-rust/horizon
+  Licence: LGPL-3.0-or-later, used here under LGPL-3.0-only.
+  Taken from it: horizon-protocol/src/rsa.rs, cut down to key generation, the public
+  key's DER and PKCS#1 v1.5 decryption.

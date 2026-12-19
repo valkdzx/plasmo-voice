@@ -1,3 +1,7 @@
 dist/
 target/
-Cargo.lock
+# The SDK copy `cargo horizon-mod` fetches; Cargo.lock is the mod's registry pins and is kept.
+/.horizon/
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/

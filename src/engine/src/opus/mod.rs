@@ -388,21 +388,14 @@ fn reconcile_bandwidth(mode: OpusMode, bw: Bandwidth) -> Bandwidth {
 /// Development toggles read from the environment: mode forcing, A/B switches
 /// and the tuning-harvest log used by the `tools/gate_*` research harnesses.
 ///
-/// Always `None` unless the crate is built with the `research` feature, so the
-/// behaviour of a production build can never be changed by its environment.
+/// Always `None` (the research builds that read the environment aren't part of the mod), so
+/// the behaviour can never be changed by its environment.
 /// (The one documented variable, `RUSTY_OPUS_ISA`, only caps the SIMD level and
 /// is read in `crate::opus::isa`.)
 #[inline]
 pub(crate) fn research_env(name: &str) -> Option<std::ffi::OsString> {
-    #[cfg(feature = "research")]
-    {
-        std::env::var_os(name)
-    }
-    #[cfg(not(feature = "research"))]
-    {
-        let _ = name;
-        None
-    }
+    let _ = name;
+    None
 }
 
 fn research_str(name: &str) -> Option<String> {
@@ -413,29 +406,7 @@ fn research_parse<T: std::str::FromStr>(name: &str) -> Option<T> {
     research_str(name).and_then(|s| s.parse().ok())
 }
 
-/// The tuning-harvest CSV (`RUSTY_OPUS_GATE_HARVEST=<path>`), research builds only.
-#[cfg(feature = "research")]
-fn open_gate_tap() -> Option<std::io::BufWriter<std::fs::File>> {
-    let p = research_str("RUSTY_OPUS_GATE_HARVEST")?;
-    use std::io::Write as _;
-    let mut f = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&p)
-        .ok()?;
-    if f.metadata().map_or(0, |m| m.len()) == 0 {
-        let _ = writeln!(
-            f,
-            "clip,frame,mode,bw,ch,bitrate,complexity,equiv,voice_est,\
-                 is_silence,active,valid,tonality,tonality_slope,noisiness,\
-                 activity_prob,music_prob,music_prob_min,music_prob_max,\
-                 det_bw,max_pitch_ratio,bytes"
-        );
-    }
-    Some(std::io::BufWriter::new(f))
-}
-
-#[cfg(not(feature = "research"))]
+/// The tuning-harvest CSV: research builds only, so never in the mod.
 fn open_gate_tap() -> Option<std::io::BufWriter<std::fs::File>> {
     None
 }

@@ -1,0 +1,13 @@
+{
+  "key.proximity_voice.talk": "Push to talk (proximity)",
+  "key.proximity_voice.menu": "Voice menu",
+  "key.proximity_voice.mute": "Mute microphone",
+  "key.proximity_voice.deafen": "Voice chat on/off",
+  "key.proximity_voice.distance_up": "Proximity distance up",
+  "key.proximity_voice.distance_down": "Proximity distance down",
+  "key.proximity_voice.occlusion": "Blocks muffle voices on/off",
+  "key.proximity_voice.activation_1": "Talk: activation 1",
+  "key.proximity_voice.activation_2": "Talk: activation 2",
+  "key.proximity_voice.activation_3": "Talk: activation 3",
+  "key.proximity_voice.activation_4": "Talk: activation 4"
+}

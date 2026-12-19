@@ -1,4 +1,4 @@
-"""Generate mixins/proximity_voice/engine/src/icons.rs from Plasmo Voice's icons.
+"""Generate src/engine/src/icons.rs from Plasmo Voice's icons.
 
     python tools/icons.py <plasmo-voice checkout>
 
@@ -47,5 +47,5 @@ out += [
     "}",
     "",
 ]
-(ROOT / "mixins/proximity_voice/engine/src/icons.rs").write_text("\n".join(out), newline="\n")
+(ROOT / "src/engine/src/icons.rs").write_text("\n".join(out), newline="\n")
 print(len(list(icons.rglob("*.png"))), "icons")

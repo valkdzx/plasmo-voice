@@ -1,0 +1,13 @@
+{
+  "key.proximity_voice.talk": "Говорить (локальный)",
+  "key.proximity_voice.menu": "Меню голоса",
+  "key.proximity_voice.mute": "Выключить микрофон",
+  "key.proximity_voice.deafen": "Вкл/выкл голосовой чат",
+  "key.proximity_voice.distance_up": "Увеличить дистанцию",
+  "key.proximity_voice.distance_down": "Уменьшить дистанцию",
+  "key.proximity_voice.occlusion": "Вкл/выкл заглушение через блоки",
+  "key.proximity_voice.activation_1": "Говорить: активация 1",
+  "key.proximity_voice.activation_2": "Говорить: активация 2",
+  "key.proximity_voice.activation_3": "Говорить: активация 3",
+  "key.proximity_voice.activation_4": "Говорить: активация 4"
+}

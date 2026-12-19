@@ -1,0 +1,18 @@
+id = "proximity_voice"
+name = "Proximity Voice"
+version = "0.5.1"
+description = "Voice chat for servers with Plasmo Voice 2.x: proximity voice, groups and add-ons' activations, the HUD, icons over heads and a settings screen (V). Unofficial port of the Plasmo Voice client."
+authors = ["valkdz"]
+license = "LGPL-3.0-only AND BSD-3-Clause"
+credits = "Unofficial port of the Plasmo Voice client (https://github.com/plasmoapp/plasmo-voice) by plasmoapp, LGPL-3.0-only; not made or endorsed by them. Opus: rusty-opus / Xiph.Org, BSD-3-Clause. See NOTICE."
+homepage = "https://github.com/valkdzx/plasmo-voice"
+issues = "https://github.com/valkdzx/plasmo-voice/issues"
+api = "0.2"
+# Only the client: the voice server is the game server's Plasmo Voice plugin.
+side = "client"
+capabilities = ["registries"]
+
+[native]
+game = "26.3"
+horizon = "7ec3f5b46c2cd06bff377e8080bffef3e7edff19"
+mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"

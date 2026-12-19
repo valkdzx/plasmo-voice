@@ -1,42 +1,70 @@
-"""Package the mod as a .hnmod, as horizon-mods' native/tools/native.py does, but with the bundle's
-.rs and .toml files at every depth: the engine crate lives in a folder of the bundle.
+"""Package the mod as a native .hmod: the project's flat layout, as the launcher reads it.
 
-    python tools/package.py            # dist/proximity_voice-<version>.hnmod
+    python tools/package.py            # dist/proximity_voice-<version>.hmod
 
-The mod hooks one of the game's own functions, so it pins its Horizon commit and names no hook
-points' version (`hooks`).
+The archive holds horizon-mod.toml (the only manifest: id, version, [native] pins), icon.png,
+Cargo.toml and Cargo.lock (the registry pins, a subgraph of the pinned Horizon's own lock), the
+sources under src/ (the mod crate and the engine crate in src/engine, .rs and .toml only),
+assets/, README and LICENSE. No build output, no .horizon/ SDK copy: the launcher builds the crate
+against its own copy of the pinned build.
 """
 import hashlib
 import json
+import re
 import sys
 import tomllib
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKIP = {"target", ".git"}
+
+
+def text(path: Path) -> bytes:
+    return path.read_bytes().replace(b"\r\n", b"\n")
 
 
 def main():
-    compat = json.loads((ROOT / "compatibility.json").read_text())
-    bundle = next(p for p in (ROOT / "mixins").iterdir() if (p / "horizon-mixin.toml").is_file())
-    manifest = tomllib.loads((bundle / "horizon-mixin.toml").read_text())
-    mod_id, version = manifest["mod"]["id"], manifest["mod"]["version"]
-    pinned = manifest.get("compatibility", {}).get("horizon_revision")
-    if pinned != compat["horizon_revision"]:
-        sys.exit(f"horizon-mixin.toml pins {pinned}, compatibility.json {compat['horizon_revision']}")
-    native = {"schema": 1, "id": mod_id, "version": version, "game": compat["game"],
-              "horizon": compat["horizon_revision"], "mixins": compat["horizon_mixins_revision"]}
-    files = {"horizon-native.json": (json.dumps(native, indent=2, sort_keys=True) + "\n").encode()}
-    for path in sorted(bundle.rglob("*")):
-        relative = path.relative_to(bundle)
-        if SKIP & set(relative.parts) or not path.is_file():
+    manifest = tomllib.loads((ROOT / "horizon-mod.toml").read_text(encoding="utf-8"))
+    mod_id, version = manifest["id"], manifest["version"]
+    native = manifest.get("native", {})
+    for key in ("horizon", "mixins"):
+        if not re.fullmatch(r"[0-9a-f]{40}", native.get(key, "")):
+            sys.exit(f"horizon-mod.toml: [native] {key} must be a 40-character lowercase commit")
+    cargo = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
+    if cargo["package"]["version"] != version:
+        sys.exit(f"Cargo.toml's version {cargo['package']['version']} isn't horizon-mod.toml's {version}")
+    for crate in [ROOT / "Cargo.toml", *ROOT.glob("src/**/Cargo.toml")]:
+        if "features" in tomllib.loads(crate.read_text(encoding="utf-8")):
+            sys.exit(f"{crate.relative_to(ROOT)}: a native mod's crates may not declare [features]")
+    if (ROOT / "build.rs").exists():
+        sys.exit("build.rs: a native mod has no build script")
+
+    files = {
+        "horizon-mod.toml": text(ROOT / "horizon-mod.toml"),
+        "Cargo.toml": text(ROOT / "Cargo.toml"),
+        "Cargo.lock": text(ROOT / "Cargo.lock"),
+    }
+    if (ROOT / "icon.png").is_file():
+        files["icon.png"] = (ROOT / "icon.png").read_bytes()
+    for name in ("README.md", "LICENSE", "COPYING", "NOTICE"):
+        if (ROOT / name).is_file():
+            files[name] = text(ROOT / name)
+    for path in sorted((ROOT / "src").rglob("*")):
+        relative = path.relative_to(ROOT)
+        if "target" in relative.parts or not path.is_file():
             continue
         if path.name == "Cargo.lock":
-            sys.exit(f"{relative}: horizon-mixins refuses a bundle crate with its own Cargo.lock")
+            sys.exit(f"{relative}: only the root Cargo.lock pins registry crates")
         if path.suffix in (".rs", ".toml"):
-            files[f"mixins/{mod_id}/{relative.as_posix()}"] = path.read_bytes().replace(b"\r\n", b"\n")
-    out = ROOT / "dist" / f"{mod_id}-{version}.hnmod"
+            files[relative.as_posix()] = text(path)
+    for path in sorted((ROOT / "assets").rglob("*")):
+        if path.is_file():
+            relative = path.relative_to(ROOT).as_posix()
+            if not relative.startswith(f"assets/{mod_id}/"):
+                sys.exit(f"{relative}: assets go under assets/{mod_id}/")
+            files[relative] = text(path) if path.suffix == ".json" else path.read_bytes()
+
+    out = ROOT / "dist" / f"{mod_id}-{version}.hmod"
     out.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for name, content in sorted(files.items()):
