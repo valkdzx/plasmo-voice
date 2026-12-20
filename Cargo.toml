@@ -1,7 +1,7 @@
 [package]
 name = "mod-proximity_voice"
 # The mod's version is horizon-mod.toml's; this one is only what `VERSION` shows (keep them equal).
-version = "0.5.2"
+version = "0.5.3"
 edition = "2024"
 license = "LGPL-3.0-only AND BSD-3-Clause"
 publish = false

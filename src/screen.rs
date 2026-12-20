@@ -8,7 +8,7 @@
 // needs the game (binding a key, showing the distance) to the next tick (`voice::queue`).
 
 use crate::lang::tr;
-use crate::voice::{self, Action, Overlay, TALK};
+use crate::voice::{self, Action, HudSettings, TALK};
 use crate::{ID, VERSION};
 use mod_api::prelude::*;
 use mod_api::*;
@@ -22,7 +22,7 @@ enum Tab {
     Devices,
     Volume,
     Activations,
-    Overlay,
+    Hud,
     Advanced,
     Keys,
 }
@@ -31,7 +31,7 @@ const TABS: [(Tab, &str, &str); 6] = [
     (Tab::Devices, "Devices", "tabs/devices"),
     (Tab::Volume, "Volume", "tabs/volume"),
     (Tab::Activations, "Activations", "tabs/activation"),
-    (Tab::Overlay, "Overlay", "tabs/overlay"),
+    (Tab::Hud, "Overlay", "tabs/overlay"),
     (Tab::Advanced, "Advanced", "tabs/advanced"),
     (Tab::Keys, "Keys", "tabs/hotkeys"),
 ];
@@ -260,7 +260,7 @@ fn items(host: &dyn ClientHost, tab: Tab, search: &str) -> Vec<Item> {
                 }
             }
         }
-        Tab::Overlay => {
+        Tab::Hud => {
             out.push(Item::Header("Activation icon".into()));
             out.push(row(Id::Hud, None, "Show icons", Control::Switch(o.shown), None));
             out.push(Item::Header("Overlay".into()));
@@ -642,7 +642,7 @@ fn set_choice(host: &dyn ClientHost, id: &Id, index: Option<usize>) {
 /// The reset button: the setting back to its default.
 fn reset(host: &dyn ClientHost, id: &Id) {
     let d = Settings::default();
-    let dov = Overlay::default();
+    let dov = HudSettings::default();
     let mut s = voice::settings(host);
     let mut o = voice::overlay(host);
     match id {

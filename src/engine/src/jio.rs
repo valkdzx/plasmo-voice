@@ -8,12 +8,12 @@ pub struct Malformed(pub &'static str);
 
 pub type Result<T> = std::result::Result<T, Malformed>;
 
-pub struct Reader<'a> {
+pub struct JavaReader<'a> {
     data: &'a [u8],
     at: usize,
 }
 
-impl<'a> Reader<'a> {
+impl<'a> JavaReader<'a> {
     pub fn new(data: &'a [u8]) -> Self {
         Self { data, at: 0 }
     }
@@ -186,7 +186,7 @@ mod tests {
         for s in ["", "proximity", "Привет", "a\0b", "🎤 voice"] {
             let mut w = Writer::new();
             w.utf(s);
-            assert_eq!(Reader::new(&w.data).utf().unwrap(), s);
+            assert_eq!(JavaReader::new(&w.data).utf().unwrap(), s);
         }
         // Java writes U+0000 as C0 80 and an emoji as two 3-byte surrogates.
         let mut w = Writer::new();
@@ -199,7 +199,7 @@ mod tests {
         let mut w = Writer::new();
         w.i32(0x4e9004e9).i16(-2).uuid(1);
         assert_eq!(&w.data[..6], &[0x4e, 0x90, 0x04, 0xe9, 0xFF, 0xFE]);
-        let mut r = Reader::new(&w.data);
+        let mut r = JavaReader::new(&w.data);
         assert_eq!(r.i32().unwrap(), 0x4e9004e9);
         assert_eq!(r.i16().unwrap(), -2);
         assert_eq!(r.uuid().unwrap(), 1);

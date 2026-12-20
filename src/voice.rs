@@ -72,14 +72,14 @@ pub(crate) fn register_keys(r: &mut dyn Registrar) {
 
 /// Where the HUD box goes, and what else is drawn.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Overlay {
+pub(crate) struct HudSettings {
     pub shown: bool,
     pub corner: usize,
     pub nametags: bool,
     pub speakers: bool,
 }
 
-impl Default for Overlay {
+impl Default for HudSettings {
     fn default() -> Self {
         Self { shown: true, corner: 0, nametags: true, speakers: false }
     }
@@ -131,7 +131,7 @@ pub(crate) enum Action {
 #[derive(Default)]
 pub(crate) struct Shared {
     /// The settings, read from their file once.
-    config: Option<(Settings, Overlay)>,
+    config: Option<(Settings, HudSettings)>,
     /// The engine needs the settings again.
     dirty: bool,
     pub snapshot: Snapshot,
@@ -212,7 +212,7 @@ fn uuid_hex(u: u128) -> String {
     format!("{u:032x}")
 }
 
-fn to_text(s: &Settings, o: &Overlay) -> String {
+fn to_text(s: &Settings, o: &HudSettings) -> String {
     let mut lines = vec![
         format!("deafened={}", s.deafened),
         format!("muted={}", s.microphone_muted),
@@ -253,9 +253,9 @@ fn to_text(s: &Settings, o: &Overlay) -> String {
     lines.join("\n") + "\n"
 }
 
-fn from_text(text: &str) -> (Settings, Overlay) {
+fn from_text(text: &str) -> (Settings, HudSettings) {
     let mut s = Settings::default();
-    let mut o = Overlay::default();
+    let mut o = HudSettings::default();
     for (k, v) in text.lines().filter_map(|l| l.split_once('=')) {
         let b = v == "true";
         let f = v.parse::<f32>().ok();
@@ -312,7 +312,7 @@ fn settings_path() -> Option<ConfigPath> {
 }
 
 /// The settings and the overlay, read from their file the first time.
-pub(crate) fn config(host: &dyn ClientHost) -> (Settings, Overlay) {
+pub(crate) fn config(host: &dyn ClientHost) -> (Settings, HudSettings) {
     let mut shared = shared();
     if shared.config.is_none() {
         let text = settings_path()
@@ -328,12 +328,12 @@ pub(crate) fn settings(host: &dyn ClientHost) -> Settings {
     config(host).0
 }
 
-pub(crate) fn overlay(host: &dyn ClientHost) -> Overlay {
+pub(crate) fn overlay(host: &dyn ClientHost) -> HudSettings {
     config(host).1
 }
 
 /// Keep `s` and `o`; the engine takes `s` on the next tick.
-pub(crate) fn save(host: &dyn ClientHost, s: Settings, o: Overlay) {
+pub(crate) fn save(host: &dyn ClientHost, s: Settings, o: HudSettings) {
     // "Hear yourself" is a test: it doesn't outlast the game.
     let text = to_text(&Settings { monitor: false, ..s.clone() }, &o);
     if let Some(p) = settings_path() {

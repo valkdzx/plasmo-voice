@@ -3,7 +3,7 @@
 //! packet id, then the packet. UDP packets go to the voice server's own socket behind a header.
 //! Only the client's side is here: what the server sends is read, what the client sends is
 //! written.
-use crate::jio::{Malformed, Reader, Result, Writer};
+use crate::jio::{Malformed, JavaReader, Result, Writer};
 use crate::md5::name_uuid;
 
 /// The plugin channel of Plasmo Voice 2.x.
@@ -19,7 +19,7 @@ pub struct CodecInfo {
 }
 
 impl CodecInfo {
-    fn read(r: &mut Reader) -> Result<Self> {
+    fn read(r: &mut JavaReader) -> Result<Self> {
         let name = r.utf()?;
         let n = r.len(128)?;
         let mut params = Vec::with_capacity(n);
@@ -28,7 +28,7 @@ impl CodecInfo {
         }
         Ok(Self { name, params })
     }
-    fn read_optional(r: &mut Reader) -> Result<Option<Self>> {
+    fn read_optional(r: &mut JavaReader) -> Result<Option<Self>> {
         if r.bool()? { Ok(Some(Self::read(r)?)) } else { Ok(None) }
     }
     pub fn param(&self, key: &str) -> Option<&str> {
@@ -38,13 +38,13 @@ impl CodecInfo {
 
 /// `McGameProfile`: a player's id and name (its properties are skipped).
 #[derive(Clone, Debug, PartialEq)]
-pub struct GameProfile {
+pub struct PlayerProfile {
     pub id: u128,
     pub name: String,
 }
 
-impl GameProfile {
-    fn read(r: &mut Reader) -> Result<Self> {
+impl PlayerProfile {
+    fn read(r: &mut JavaReader) -> Result<Self> {
         let id = r.uuid()?;
         let name = r.utf()?;
         for _ in 0..r.len(100)? {
@@ -67,7 +67,7 @@ pub struct VoicePlayer {
 }
 
 impl VoicePlayer {
-    fn read(r: &mut Reader) -> Result<Self> {
+    fn read(r: &mut JavaReader) -> Result<Self> {
         Ok(Self {
             id: r.uuid()?,
             name: r.utf()?,
@@ -99,7 +99,7 @@ pub struct Activation {
 pub const PROXIMITY: &str = "proximity";
 
 impl Activation {
-    fn read(r: &mut Reader) -> Result<Self> {
+    fn read(r: &mut JavaReader) -> Result<Self> {
         let name = r.utf()?;
         let translation = r.utf()?;
         let icon = r.utf()?;
@@ -157,7 +157,7 @@ pub struct SourceLine {
 }
 
 impl SourceLine {
-    fn read(r: &mut Reader) -> Result<Self> {
+    fn read(r: &mut JavaReader) -> Result<Self> {
         let name = r.utf()?;
         let translation = r.utf()?;
         let icon = r.utf()?;
@@ -165,7 +165,7 @@ impl SourceLine {
         let weight = r.i32()?;
         if r.bool()? {
             for _ in 0..r.len(i16::MAX as i32)? {
-                GameProfile::read(r)?;
+                PlayerProfile::read(r)?;
             }
         }
         Ok(Self { id: name_uuid(&format!("{name}_line")), name, translation, icon, default_volume, weight })
@@ -182,7 +182,7 @@ pub enum SourceKind {
     /// A fixed place.
     Static([f64; 3]),
     /// Not in the world: heard as it is, or from a place relative to the listener.
-    Direct { sender: Option<GameProfile>, relative: Option<[f64; 3]> },
+    Direct { sender: Option<PlayerProfile>, relative: Option<[f64; 3]> },
 }
 
 /// `SourceInfo` and its four kinds.
@@ -200,12 +200,12 @@ pub struct SourceInfo {
     pub kind: SourceKind,
 }
 
-fn pos(r: &mut Reader) -> Result<[f64; 3]> {
+fn pos(r: &mut JavaReader) -> Result<[f64; 3]> {
     Ok([r.f64()?, r.f64()?, r.f64()?])
 }
 
 impl SourceInfo {
-    fn read(r: &mut Reader) -> Result<Self> {
+    fn read(r: &mut JavaReader) -> Result<Self> {
         let kind = r.utf()?;
         let addon_id = r.utf()?;
         let id = r.uuid()?;
@@ -225,7 +225,7 @@ impl SourceInfo {
                 SourceKind::Static(at)
             }
             "DIRECT" => {
-                let sender = if r.bool()? { Some(GameProfile::read(r)?) } else { None };
+                let sender = if r.bool()? { Some(PlayerProfile::read(r)?) } else { None };
                 let relative = if r.bool()? { Some(pos(r)?) } else { None };
                 let _camera_relative = r.bool()?;
                 SourceKind::Direct { sender, relative }
@@ -238,7 +238,7 @@ impl SourceInfo {
 
 /// `ConfigPacket`: the voice server's settings for this player.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Config {
+pub struct ServerConfig {
     pub server_id: u128,
     pub sample_rate: i32,
     pub mtu_size: i32,
@@ -250,7 +250,7 @@ pub struct Config {
     pub permissions: Vec<(String, bool)>,
 }
 
-fn permissions(r: &mut Reader) -> Result<Vec<(String, bool)>> {
+fn permissions(r: &mut JavaReader) -> Result<Vec<(String, bool)>> {
     let n = r.len(i8::MAX as i32)?;
     let mut out = Vec::with_capacity(n);
     for _ in 0..n {
@@ -259,8 +259,8 @@ fn permissions(r: &mut Reader) -> Result<Vec<(String, bool)>> {
     Ok(out)
 }
 
-impl Config {
-    fn read(r: &mut Reader) -> Result<Self> {
+impl ServerConfig {
+    fn read(r: &mut JavaReader) -> Result<Self> {
         let server_id = r.uuid()?;
         let sample_rate = r.i32()?;
         let mtu_size = r.i32()?;
@@ -303,7 +303,7 @@ pub enum Clientbound {
     Connection { secret: u128, ip: String, port: i32 },
     /// `PlayerInfoRequestPacket`: answer with `player_info`.
     PlayerInfoRequest,
-    Config(Box<Config>),
+    ServerConfig(Box<ServerConfig>),
     ConfigPlayerInfo(Vec<(String, bool)>),
     PlayerList(Vec<VoicePlayer>),
     PlayerInfoUpdate(VoicePlayer),
@@ -329,12 +329,12 @@ pub enum Clientbound {
 
 impl Clientbound {
     pub fn decode(data: &[u8]) -> Result<Self> {
-        let mut r = Reader::new(data);
+        let mut r = JavaReader::new(data);
         let id = r.u8()?;
         Ok(match id {
             0x01 => Self::Connection { secret: r.uuid()?, ip: r.utf()?, port: r.i32()? },
             0x02 => Self::PlayerInfoRequest,
-            0x03 => Self::Config(Box::new(Config::read(&mut r)?)),
+            0x03 => Self::ServerConfig(Box::new(ServerConfig::read(&mut r)?)),
             0x04 => Self::ConfigPlayerInfo(permissions(&mut r)?),
             0x06 => {
                 let _name = r.utf()?;
@@ -448,7 +448,7 @@ pub enum UdpIn {
 
 impl UdpIn {
     pub fn decode(data: &[u8]) -> Result<Self> {
-        let mut r = Reader::new(data);
+        let mut r = JavaReader::new(data);
         if r.i32()? != UDP_MAGIC {
             return Err(Malformed("not a Plasmo Voice packet"));
         }
@@ -532,7 +532,7 @@ mod tests {
         activation(&mut w, "proximity", &[8, 16, 32], 20);
         w.i32(1).utf("pv.allow.freecam").bool(true);
         w.i32(0).bytes(&[0; 24]);
-        let Clientbound::Config(c) = Clientbound::decode(&w.data).unwrap() else { panic!() };
+        let Clientbound::ServerConfig(c) = Clientbound::decode(&w.data).unwrap() else { panic!() };
         assert_eq!(c.sample_rate, 48000);
         assert_eq!(c.encryption, Some(("AES/CBC/PKCS5Padding".into(), vec![1, 2, 3])));
         assert_eq!(c.lines[0].id, name_uuid("proximity_line"));

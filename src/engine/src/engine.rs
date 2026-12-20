@@ -10,7 +10,7 @@ use crate::audio::{self, Stream};
 use crate::codec::{Decoder, Encoder};
 use crate::dsp::{self, Compressor, NoiseGate};
 use crate::mixer::{Mixer, Resampler};
-use crate::proto::{self, Activation, Clientbound, CodecInfo, Config, SourceInfo, SourceKind, UdpIn, VoicePlayer, serverbound};
+use crate::proto::{self, Activation, Clientbound, CodecInfo, ServerConfig, SourceInfo, SourceKind, UdpIn, VoicePlayer, serverbound};
 use std::collections::{HashMap, HashSet};
 use std::net::{SocketAddr, ToSocketAddrs, UdpSocket};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, Ordering};
@@ -311,7 +311,7 @@ pub struct Engine {
     link: Option<Arc<Link>>,
     net: Option<JoinHandle<()>>,
     devices: Option<Devices>,
-    config: Option<Config>,
+    config: Option<ServerConfig>,
     players: HashMap<u128, VoicePlayer>,
     translations: HashMap<String, String>,
     /// The server asked who we are before the key was ready.
@@ -442,7 +442,7 @@ impl Engine {
                 self.answer_info_request();
             }
             Clientbound::Connection { secret, ip, port } => self.connect(secret, &ip, port),
-            Clientbound::Config(config) => self.configure(*config),
+            Clientbound::ServerConfig(config) => self.configure(*config),
             Clientbound::ConfigPlayerInfo(permissions) => {
                 if let Some(c) = &mut self.config {
                     c.permissions = permissions;
@@ -567,7 +567,7 @@ impl Engine {
     }
 
     /// `ConfigPacket`: the key, the rate, the activations; then the microphone and speakers.
-    fn configure(&mut self, config: Config) {
+    fn configure(&mut self, config: ServerConfig) {
         let Some(link) = self.link.clone() else {
             eprintln!("Proximity Voice: config before the voice server's address");
             return;

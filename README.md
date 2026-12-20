@@ -64,8 +64,9 @@ lists them; the Keys tab names each one.
   the overlay, no HRTF, no stereo capture; a noise gate stands in for RNNoise.
 - Players are found by their entities near you (within 512 blocks, refreshed once a second), as the client
   knows them.
-- A native mod: the launcher builds it against the Horizon Nightly `horizon-mod.toml` pins
-  (`7ec3f5b`, 2026-12-13), so a new Nightly needs the pin moved and the mod rebuilt.
+- A native mod made for the Horizon Nightly `horizon-mod.toml` pins (`c666da0`, 2026-12-19). It uses only
+  the mod API, so the launcher also builds it on later Nightlies while the API items it uses stay unchanged;
+  when one changes, `cargo horizon-mod update` moves the pin and the mod is rebuilt.
 
 ## How it is built
 
